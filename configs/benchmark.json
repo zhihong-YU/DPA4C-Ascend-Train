@@ -2,8 +2,8 @@
   "warmup_steps": 50,
   "measured_steps": 100,
   "logical_flops": 4858283032336,
-  "peak_tflops": 88.4736,
-  "denominator": "FP32 nominal",
+  "peak_tflops": 158.37064143186365,
+  "denominator": "HF32 measured GEMM",
   "min_call_coverage_pct": 80,
   "profile_steps": [
     7,

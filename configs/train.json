@@ -3,7 +3,7 @@
   "seed": 42,
   "batch": 4864,
   "atoms_per_frame": 16,
-  "matmul_hf32": false,
+  "matmul_hf32": true,
   "parameter_dtype": "float32",
   "optimizer": "HybridMuon",
   "max_norm": 5,

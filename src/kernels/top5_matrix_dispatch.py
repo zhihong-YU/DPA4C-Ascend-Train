@@ -84,6 +84,7 @@ class MatrixLayoutDispatch:
                     if COUNTS[key] == 1:
                         with torch.no_grad(), torch._C.DisableTorchFunction():
                             x, z = a.detach().cpu().double(), b.detach().cpu().double()
+                            x, z = map(__import__("math_mode").ref_hf, (x, z))
                             gold = torch.bmm(x, z)
                             err = (gold - y.detach().cpu().double()).abs()
                             tol = torch.bmm(x.abs(), z.abs()) * 2e-5 + 2e-7

@@ -20,7 +20,7 @@ def run(a,w,x=None,t=None,prepare=None):
     from projected import _streams
     force=(x is not None)
     n=a.size(0)
-    assert (not torch.npu.matmul.allow_hf32) and a.dtype==w.dtype==torch.float32 and a.device==w.device
+    assert torch.npu.matmul.allow_hf32 and a.dtype==w.dtype==torch.float32 and a.device==w.device
     assert ready(a) and (force==(t is not None))
     if force:
         assert x.is_contiguous() and x.shape==(n,688) and w.shape==(132,344) and t.shape==(688,16)

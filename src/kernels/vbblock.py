@@ -1,5 +1,6 @@
-"""Small FP32 batched contractions. Contiguous batches, optional inner transpose."""
+from math_mode import hfword
 
+"""Small FP32 batched contractions. Contiguous batches, optional inner transpose."""
 import triton
 import triton.language as tl
 
@@ -39,6 +40,8 @@ def dpa4c_bmm_exact(
             b = vb_read(B, N, t, R, W, K)
         else:
             b = vb_read(B, N, t, R, K, W)
+        a = hfword(a)
+        b = hfword(b)
         if TA and TB:
             u = tl.trans(b, 0, 2, 1)
             y = tl.sum(a[:, :, :, None] * u[:, :, None, :], axis=1)

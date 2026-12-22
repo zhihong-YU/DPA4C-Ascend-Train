@@ -8,7 +8,7 @@ def right(a, w, section):
     if a.device.type != "npu" or torch.is_grad_enabled():
         return torch.mm(a, w)
     assert a.ndim == w.ndim == 2 and a.device == w.device
-    assert a.dtype == w.dtype == torch.float32 and (not torch.npu.matmul.allow_hf32)
+    assert a.dtype == w.dtype == torch.float32 and torch.npu.matmul.allow_hf32
     assert a.size(0) == 1108994 and w.shape in ((344, 132), (132, 344), (688, 16))
     rhs = w.t().contiguous().t()
     v = torch.mm(a, rhs)

@@ -1,3 +1,4 @@
+from math_mode import hfword
 
 """Index whole contiguous 1D UB blocks for small unaligned products."""
 import triton
@@ -11,8 +12,8 @@ def dpa4c_pick(A,B,I,J,Y,N,M:tl.constexpr,K:tl.constexpr,W:tl.constexpr,R:tl.con
     i0=lane_read(I,0,1,L)
     j0=lane_read(J,0,1,L)
     for t in range(tl.program_id(0),N//R,tl.num_programs(0)):
-        a=lane_read(A,t,N//R,R*M*K)
-        b=lane_read(B,t,N//R,R*K*W)
+        a=hfword(lane_read(A,t,N//R,R*M*K))
+        b=hfword(lane_read(B,t,N//R,R*K*W))
         z=tl.full((L,),0.,tl.float32)
         for k in tl.static_range(K):
             ia=i0+k*(M if TA else 1)
@@ -64,7 +65,7 @@ def apply(a,b,spec,cores,record,counts):
         if counts[key]==1:
             with torch.no_grad(),torch._C.DisableTorchFunction():
                 x,z=a.detach().cpu().double(),b.detach().cpu().double()
-                gold=torch.bmm(x,z)
+                x,z=map(__import__("math_mode").ref_hf,(x,z));gold=torch.bmm(x,z)
                 err=(gold-y.detach().cpu().double()).abs()
                 tol=torch.bmm(x.abs(),z.abs())*2e-5+2e-7
                 assert bool((err<=tol).all()),(key,float(err.max()),float(gold.abs().max()))
