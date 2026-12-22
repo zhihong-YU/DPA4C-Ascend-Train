@@ -1,0 +1,2 @@
+groups,jobs,completed,base,failed,not_launched,pending,waiting,strict,initial_fail,no_pair,low_coverage,high_g,high_update
+109,119,101,4,15,3,0,0,99,2,2,1,2,2
