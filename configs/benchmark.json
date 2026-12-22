@@ -1,0 +1,43 @@
+{
+  "warmup_steps": 50,
+  "measured_steps": 100,
+  "logical_flops": 4858283032336,
+  "peak_tflops": 88.4736,
+  "denominator": "FP32 nominal",
+  "min_call_coverage_pct": 80,
+  "profile_steps": [
+    7,
+    8,
+    9
+  ],
+  "clean_profile_steps": [
+    23,
+    24,
+    25
+  ],
+  "runtime_profile_steps": [
+    37,
+    38,
+    39
+  ],
+  "replay_calls": {
+    "clip": [
+      312,
+      162
+    ],
+    "score": [
+      264,
+      198
+    ],
+    "state_writes": [
+      3,
+      0
+    ],
+    "head": [
+      219,
+      204
+    ]
+  },
+  "forward_tiles": 3,
+  "force_tiles": 3
+}

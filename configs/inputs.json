@@ -1,0 +1,11 @@
+{
+  "cpu-batch.pt": "8dda5e8984ca8a1d8501a26ee346677a52e0c6d12a73ab83441f9a730a02578a",
+  "init.pt": "edd6a105ed62638acc2fc8054b6a2afa9eac5cf6e2aaeb0cb7e11cc60b46faea",
+  "reference/batch-input-rank0.pt": "64142f5638f06f15b596308831768d50970bff6dcc8911c4c3c746995ead370f",
+  "reference/gradients-step001-global.pt": "70ba997069ce912ccff7e970da86a80708fed7380222b10a59931c20f72b7ded",
+  "reference/initial-reference.npz": "20caa6c35863e2558414b83171db6708981e5fd65363339841a7dd07059504be",
+  "reference/input.json": "438d687c7bddae8ac7d4aa3f8f46e322d5beb056183b44d31f6afe5f37202979",
+  "reference/logical-flops-native-cpu.json": "811ddbd1953e8fab8190760299bbfa7e30e61e9a7858fac263287625c7d387b5",
+  "reference/lr-rank0.json": "2c6d757027937749fdde25f1aadfcfe46313400b61e7fd0530eebb6862165e0b",
+  "reference/worker-rank0.json": "e7011ff86d9517935c55c140bea720e908be39c658f1d2ef2eba6375885a41ea"
+}

@@ -1,0 +1,14 @@
+{
+  "model": "DPA4C",
+  "seed": 42,
+  "batch": 4864,
+  "atoms_per_frame": 16,
+  "matmul_hf32": false,
+  "parameter_dtype": "float32",
+  "optimizer": "HybridMuon",
+  "max_norm": 5,
+  "ema": 0.999,
+  "initial_sha256": "0b45fc151dfe14f2f383ca5b4f134363e3d8281d5746684d88cb445d31d4a055",
+  "gems_flags": "1oMzD6SWPtE",
+  "graph": "12_13_14_F1_F4_F5_F6_B1_B2_B3_B4_B5_B6"
+}
