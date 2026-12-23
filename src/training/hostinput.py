@@ -1,9 +1,23 @@
 """CPU-only preparation of the next fresh input, with all NPU copies on the training stream."""
 
 import types
+import batch_packet
 import torch
 import copy
 from concurrent.futures import ThreadPoolExecutor
+
+
+_next = None
+
+
+def submit_next():
+    global _next
+    if _next is not None:
+        worker, _next = _next, None
+        assert worker.pending is None
+        worker.pending = worker.pool.submit(worker.prepare)
+        import w4
+        w4.counts["deferred_prefetch"] += 1
 
 
 class Prefetch:
@@ -39,16 +53,21 @@ class Prefetch:
                 for k, v in obj.items():
                     if torch.is_tensor(v) and v.dtype != torch.float64:
                         obj[k] = v.pin_memory()
-            return data
+            return data, batch_packet.prepare(data[0])
 
     def get(self, i):
         import w4
 
+        global _next
+        assert _next is None
         assert self.pending is None or (i not in (0, self.warm) and i < self.stop)
-        pair = self.prepare() if self.pending is None else self.pending.result()
+        pair, packet = self.prepare() if self.pending is None else self.pending.result()
         self.pending = None
         if i not in (self.warm - 1, self.stop - 1) and i < self.stop - 1:
-            self.pending = self.pool.submit(self.prepare)
+            if i >= self.warm:
+                _next = self
+            else:
+                self.pending = self.pool.submit(self.prepare)
             w4.counts["prefetch"] += 1
         with torch._C.DisableTorchFunction():
             for obj in pair:
@@ -57,6 +76,7 @@ class Prefetch:
                         assert v.device.type == "cpu"
                         if v.dtype != torch.float64:
                             obj[k] = v.to(self.device, non_blocking=True)
+        batch_packet.attach(pair[0], packet)
         if not self.checked:
             baseline = self.native(self.trainer)
             with torch._C.DisableTorchFunction():

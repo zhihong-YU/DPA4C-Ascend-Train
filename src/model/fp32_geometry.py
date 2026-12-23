@@ -95,6 +95,8 @@ def install(model):
     bias = (
         am.out_bias[0, :, 0].detach().cpu().double() + fit.bias_atom_e[:, 0].detach().cpu().double()
     ).clone()
+    import batch_packet
+    batch_packet.configure(bias)
     am.out_bias.zero_()
     fit.bias_atom_e.zero_()
     for module in model.modules():
@@ -109,18 +111,22 @@ def install(model):
             with mode:
                 out = original(coord, atype, *args, **kw)
             with torch._C.DisableTorchFunction():
-                host_types = atype.detach().cpu().long()
-                offset = bias[host_types.clamp(min=0)] * (host_types >= 0)
+                packet = None
                 if ragged:
-                    lengths = (
-                        out.get("n_node", kw.get("n_node", args[0] if args else None))
-                        .detach()
-                        .cpu()
-                        .long()
-                    )
-                    total = torch.segment_reduce(offset.reshape(-1), "sum", lengths=lengths)
-                else:
-                    total = offset.sum(dim=1)
+                    lengths = out.get("n_node", kw.get("n_node", args[0] if args else None))
+                    packet = batch_packet.current(atype, lengths, energy=True)
+                if packet is None or mode.counts["offset_in_background"] < 2:
+                    host_types = atype.detach().cpu().long()
+                    offset = bias[host_types.clamp(min=0)] * (host_types >= 0)
+                    if ragged:
+                        total = torch.segment_reduce(offset.reshape(-1), "sum", lengths=lengths.cpu().long())
+                    else:
+                        total = offset.sum(dim=1)
+                    if packet is not None:
+                        assert torch.equal(offset,packet.offsets) and torch.equal(total,packet.total)
+                if packet is not None:
+                    offset, total = packet.offsets, packet.total
+                    mode.counts["offset_in_background"] += 1
                 if "energy" in out:
                     out["energy"] = out["energy"].cpu().double() + total.reshape(
                         out["energy"].shape

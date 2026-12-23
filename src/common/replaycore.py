@@ -69,6 +69,8 @@ class Execute(torch.autograd.Function):
             assert t.need==[j for j,x in enumerate(request) if x.requires_grad]
             t.feed(t.slots,request,'inputs')
             t.fwd.replay()
+            import hostinput
+            hostinput.submit_next()
             rollcheck.check(t.guards)
             buf,pos=t.bounds
             if buf[:pos].cpu().numpy().any():raise IndexError('bounds failure during forward replay')

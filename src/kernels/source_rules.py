@@ -29,6 +29,8 @@ def unpack(s, g, i):
 
 
 def early(s, g, a, i, z, v, w, pack, tile, budget):
+    import radial_jet
+    radial_jet.finish_jet(z)
     y, t = split(g, z, v, pack)
     if s.device.type == "npu":
         import source_gems as sg

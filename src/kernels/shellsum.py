@@ -3,51 +3,51 @@ import torch
 import triton
 import operator
 import triton.language as tl
-from angle95 import read225
 from gp_rules import register,ops
 from edge_rules import counts
 from pool_gems import cores
 from xf2_plane import same
-BLOCK=16
+BLOCK=32
+
+@triton.jit
+def read_angle(X,N,lo,S:tl.constexpr,R:tl.constexpr):
+    row=tl.make_block_ptr(base=X,shape=(N,95),strides=(S,1),offsets=(lo,0),
+                          block_shape=(R,128),order=(1,0))
+    return tl.load(row,boundary_check=(0,1),padding_option="zero")
+
 
 @triton.jit
 def dpa4c_shell_force(T,A,B,W,X,Y,Z,N,ST:tl.constexpr,R:tl.constexpr):
-    src=tl.arange(0,R*128)
     a=tl.arange(0,R*16)
     b=tl.arange(0,R*8)
     c=tl.arange(0,R)
-    grp=tl.where(src<95*R,src//95,0)
-    unpack=tl.where(src%128<95,(src//128)*95+src%128,95*R)
     for t in range(tl.program_id(0),tl.cdiv(N,R),tl.num_programs(0)):
         lo=t*R
-        pos=lo*95+src
-        ok=(src<95*R)&(pos<N*95)
         i=lo+c
-        left=tl.load(A+pos,ok,other=0.)
-        right=tl.load(B+pos,ok,other=0.)
-        val=read225(T,lo,src,N,ST,R)
-        w=tl.gather(tl.load(W+i,i<N,other=0.),grp,axis=0)
-        q=tl.gather(val*(left*right),unpack,axis=0)
-        tl.store(Z+i,tl.sum(tl.reshape(q,(R,128)),1),i<N)
-        first=(val*w)*left
-        raw=(val*w)*right
+        left=read_angle(A,N,lo,95,R)
+        right=read_angle(B,N,lo,95,R)
+        val=read_angle(T,N,lo,ST,R)
+        w=tl.load(W+i,i<N,other=0.)
+        tl.store(Z+i,tl.sum(val*(left*right),1),i<N)
+        first=tl.reshape((val*w[:,None])*left,(R*128,))
+        raw=tl.reshape((val*w[:,None])*right,(R*128,))
         big=tl.arange(0,R*64)
-        idx=(big//64)*95+big%64
+        idx=(big//64)*128+big%64
         u=tl.sum(tl.reshape(tl.gather(first,idx,axis=0),(R*4,16)),1)
         v=tl.sum(tl.reshape(tl.gather(first,idx+48,axis=0),(R*8,8)),1)
         outs=a%16
         u1=tl.gather(u,(a//16)*4+(outs+3)%4,axis=0)
         v1=tl.gather(v,(a//16)*8+(outs+4)%8,axis=0)
-        tail=tl.gather(first,(a//16)*95+88+((outs+5)%7),axis=0)
+        tail=tl.gather(first,(a//16)*128+88+((outs+5)%7),axis=0)
         answer=tl.where(outs<4,tl.where(outs==0,0.,u1),tl.where(outs<9,v1,tail))
         tl.store(X+lo*16+a,answer,lo*16+a<N*16)
-        ia=(a//16)*95+a%16
-        ib=(b//8)*95+b%8+48
+        ia=(a//16)*128+a%16
+        ib=(b//8)*128+b%8+48
         h=tl.gather(raw,ia,axis=0)+tl.gather(raw,ia+16,axis=0)+tl.gather(raw,ia+32,axis=0)
         w2=tl.gather(raw,ib,axis=0)
         for j in tl.static_range(1,5):w2=w2+tl.gather(raw,ib+j*8,axis=0)
-        f=tl.gather(raw,c*95+88,axis=0)
-        for k in tl.static_range(89,95):f=f+tl.gather(raw,c*95+k,axis=0)
+        f=tl.gather(raw,c*128+88,axis=0)
+        for k in tl.static_range(89,95):f=f+tl.gather(raw,c*128+k,axis=0)
         y=h+tl.where(a%16<8,tl.gather(w2,(a//16)*8+a%8,axis=0),0.)
         y=y+tl.where(a%16==0,tl.gather(f,a//16,axis=0),0.)
         tl.store(Y+lo*16+a,y,lo*16+a<N*16)

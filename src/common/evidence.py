@@ -127,6 +127,11 @@ def histogram(run, prefix):
 
 def verify_execution(run, counts, edge, calls):
     require(finite(counts) and finite(edge), "Invalid execution counts")
+    require(counts["pinned_geometry"] == 151, "Coordinate staging was skipped")
+    require(
+        load(run / "fp32-geometry-counts.json")["offset_in_background"] == 151,
+        "Missing preparation of live atomic offsets",
+    )
     require(
         edge["fresh_edges"] == 150 and counts["uniform_geometry"] == 151, "Edge creation changed"
     )
@@ -164,18 +169,22 @@ def verify_execution(run, counts, edge, calls):
     }.items():
         require(edge[key] == n, "Missing validation of " + key)
         data[key] = n
-    require(
-        edge["fit_join"] == 30 and edge["table_pipe"] == edge["weight_stream"] == 32,
-        "Expected feature adjoint and table projection",
-    )
-    for label in ("forward", "force"):
-        tiles = BENCH[label + "_tiles"]
-        count = edge["pipe_" + label]
-        require(
-            count == 32 and edge["pipe_" + label + "_pieces"] == tiles * count, "Wrong gate tiling"
-        )
-        data[label + "_tiles"] = tiles
-    data["streamed_weights"] = edge["weight_stream"]
+    require(edge["fit_join"] == 30, "Expected feature adjoint")
+    for key, expected in {
+        "jet_parallel_reverse": 30, "dot_verified": 146387208, "dot_grad_verified": 292774416,
+        "force_dot": 32, "force_dot_grad": 30, "jet_weight_frequency": 30, "jet_forward": 32, "jet_checked": 32, "jet_reverse": 30,
+        "jet_pairs": 554497, "jet_directed": 1108994,
+        "jet_expanded": 292774416, "jet_jvp_reference": 1024,
+        "jet_directed_check": 4096, "weight_rows": 32, "weight_grad": 30,
+        "sf_adjoint": 30, "sf_project": 32,
+    }.items():
+        require(edge[key] == expected, "Invalid paired radial work " + key)
+        data[key] = edge[key]
+    require(edge["jet_async"] == edge["jet_join"] and edge["jet_join"] > 0, "Jet stream")
+    data["jet_async"] = edge["jet_async"]
+    data["jet_checks"] = {k:v for k,v in edge.items() if k.startswith("jet_error_")}
+    require(len(data["jet_checks"]) == 10 and finite(data["jet_checks"]), "Incomplete jet check")
+    require("jet_reverse_radius" in load(run / "core-replay.json")["forward_guards"], "Radius guard")
     if BENCH.get("runtime_profile_steps"):
         data["core"] = verify_core(load(run / "core-replay.json"))
         require(
@@ -190,8 +199,14 @@ def verify_execution(run, counts, edge, calls):
             "dpa4c_shell_force",
             "dpa4c_weight_rows",
             "dpa4c_weight_grad",
-            "gp_exact_gate",
-            "gc_exact",
+            "dpa4c_jet_gate",
+            "dpa4c_jet_dual_basis",
+            "dpa4c_jet_dot",
+            "dpa4c_jet_vjp",
+            "dpa4c_jet_pairs",
+            "dpa4c_jet_expand",
+            "dpa4c_jet_contract",
+            "dpa4c_jet_curvature",
             "gp_strip",
             "dpa4c_pick",
             "dpa4c_reducepick",

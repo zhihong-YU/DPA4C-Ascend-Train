@@ -48,7 +48,21 @@ def accelerated(gb, method, coord, atype, n_node, box, rcut, pair_excl, *, with_
             return
         if not bool((n_node == width).all() & (atype >= 0).all()):
             return
-        x = coord.to(dtype=torch.float32).to(atype.device).reshape(nf, width, 3)
+        import batch_packet
+        import w4
+        pack = batch_packet.current(atype,n_node,coord)
+        if pack is not None:
+            x = pack.coords.to(atype.device,non_blocking=True).reshape(nf,width,3)
+            w4.counts["pinned_geometry"] += 1
+            if w4.counts["pinned_geometry"] <= 2:
+                assert torch.equal(x.cpu(),coord.float().reshape_as(x).cpu())
+                if coord.requires_grad:
+                    assert x.requires_grad
+                    seed = torch.linspace(-1,1,coord.numel(),dtype=torch.float32).view_as(coord)
+                    got, = torch.autograd.grad(pack.coords, coord, seed, retain_graph=True)
+                    assert torch.equal(got, seed.to(coord))
+        else:
+            x = coord.to(dtype=torch.float32).to(atype.device).reshape(nf, width, 3)
         a = atype.reshape(nf, width)
         if DENSE:
             return compact_dense(x, a, rcut, pair_excl)

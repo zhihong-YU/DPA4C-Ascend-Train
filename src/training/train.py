@@ -598,7 +598,7 @@ try:
                 ), partition.COUNTS
                 from edge_rules import counts as gc_hits
 
-                assert gc_hits["gate_du"] == gc_hits["gate_finish"] == host_calls, gc_hits
+                assert gc_hits["jet_reverse"] == host_calls, gc_hits
                 assert all(bo.HITS[str(k)] == 0 for k in (5, 12, 13)), bo.HITS
                 assert (
                     bo.HITS["14"] == 0 and gc_hits["sf_late"] == gc_hits["sf_adjoint"] == host_calls
