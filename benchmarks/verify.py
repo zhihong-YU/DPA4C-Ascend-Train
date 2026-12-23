@@ -303,7 +303,9 @@ def verify():
         hashes = {row["code_sha256"] for (d, s), row in trace.items() if s[0] == group}
         require(len(hashes) == 1, f"Different snapshots in {group}")
         if group == "B":
-            require(hashes == {sha}, "Training snapshot does not match this checkout")
+            from training_update import verify_training_update
+
+            verify_training_update(hashes, sha)
     for d in DEVICES:
         last = -1
         for pos, s in enumerate(order(d), 1):

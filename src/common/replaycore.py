@@ -69,9 +69,12 @@ class Execute(torch.autograd.Function):
             assert t.need==[j for j,x in enumerate(request) if x.requires_grad]
             t.feed(t.slots,request,'inputs')
             t.fwd.replay()
-            rollcheck.check(t.guards)
+            import hostinput
+            hostinput.submit_next()
+            # Return the two sets of live failure flags together, before consuming outputs.
             buf,pos=t.bounds
-            if buf[:pos].cpu().numpy().any():raise IndexError('bounds failure during forward replay')
+            checks=t.guards+[(buf[:pos].reshape(-1), "forward_bounds")] if pos else t.guards
+            rollcheck.check(checks)
         t.F+=1
         out=tuple(t.out[k].detach() for k in t.keys)
         ctx.mark_non_differentiable(*(out[j] for j,k in enumerate(t.keys) if not t.out[k].requires_grad))

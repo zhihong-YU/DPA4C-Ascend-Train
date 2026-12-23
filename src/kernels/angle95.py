@@ -139,4 +139,4 @@ def compare(mode, actual, expected, count):
         count["ang_max_" + str(mode)] = mx
 
 
-sizes = (32, -32, 16)
+sizes = (32, -32, 24)

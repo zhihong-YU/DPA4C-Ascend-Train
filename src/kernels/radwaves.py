@@ -23,6 +23,10 @@ def direct(r, f):
     w = torch.where(zero, 1.0, z)
     a = torch.where(zero, 1.0, s / w)
     b = torch.where(zero, 0.0, c / w - a / w)
+    z2 = z.square()
+    near = z.abs() < 1.0e-3
+    a = torch.where(near, 1.0+z2*(-1.0/6.0+z2*(1.0/120.0-z2/5040.0)), a)
+    b = torch.where(near, z*(-1.0/3.0+z2*(1.0/30.0-z2/840.0)), b)
     return f * a, (f * b) * f
 
 
@@ -39,6 +43,7 @@ def partials(r, f, gy, gk, need_r):
     h = -a - (2.0 * b) / w
     z2 = z * z
     h = torch.where(z.abs() < 1.0e-3, (-1.0 / 3.0) + z2 * (0.1 - z2 / 168.0), h)
+    b = torch.where(z.abs()<1.e-3,z*(-1.0/3.0+z2*(1.0/30.0-z2/840.0)),b)
     dr = ((gy * b + gk * (h * f)) * f * f).sum(1, keepdim=True)
     return dr, df
 
@@ -50,7 +55,11 @@ def validate(r, f, y, k):
     with torch.enable_grad():
         t = (p * q) / math.pi
         w = torch.where(t == 0, 1.0, t * math.pi)
-        val = q * torch.where(t == 0, 1.0, w.sin() / w)
+        z2 = (p*q).square()
+        # Independent differentiable FP64 series through degree ten for the
+        # near-zero guards. Subtracting two O(1/z^2) terms is ill-conditioned.
+        series = 1. + z2*(-1./6.+z2*(1./120.+z2*(-1./5040.+z2*(1./362880.-z2/39916800.))))
+        val = q * torch.where(z2 < 1.e-4, series, w.sin() / w)
         a = torch.linspace(-1.0, 1.0, val.numel(), device="cpu", dtype=torch.float64).reshape(
             val.shape
         )

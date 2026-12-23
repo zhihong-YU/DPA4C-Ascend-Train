@@ -46,11 +46,16 @@ def gp_waves(
                 h = -a - 2.0 * b / w
                 zz = z * z
                 h = tl.where(tl.abs(z) < 1.0e-3, -1.0 / 3.0 + zz * (0.1 - zz / 168.0), h)
+                b = tl.where(tl.abs(z)<1.e-3,z*(-1./3.+zz*(1./30.-zz/840.)),b)
                 dr = ((u * b + v * (h * f[None, :])) * f[None, :]) * f[None, :]
                 tl.store(DR + i, tl.sum(dr, axis=1), i < N)
         else:
             a = tl.where(zero, 1.0, s / w)
-            b = tl.where(zero, 0.0, (c - a) / w)
+            # The self-edge guards are near zero. The subtraction c - sinc(z)
+            # would lose all significant digits in FP32.
+            z2 = z*z
+            near = z*(-1.0/3.0 + z2*(1.0/30.0 - z2/840.0))
+            b = tl.where(tl.abs(z) < 1.e-3, near, (c-a)/w)
             tl.store(Y + ix, f[None, :] * a, good)
             tl.store(K + ix, (f[None, :] * b) * f[None, :], good)
 

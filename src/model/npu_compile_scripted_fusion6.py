@@ -491,12 +491,17 @@ def install_lower(model, outdir, backend="npu"):
             import twinforce
 
             twinforce.lower(gm)
+            import radial_jet
+            radial_jet.lower(gm)
             export_fx_graph(gm, outdir)
             gm.graph.lint()
             gm.recompile()
             Path(outdir, "force-core.fx.py").write_text(gm.code)
             with torch.no_grad():
                 npu_eager = gm(*tensors)
+            with torch._C.DisableTorchFunction(), torch.no_grad():
+                radial_jet.verify(*radial_jet.sample)
+            radial_jet.sample = None
             radwaves.validate(*radwaves.sample)
             radwaves.sample = None
             checks["npu_eager_fx_vs_cpu_native"] = compare(npu_eager, cpu_reference)
